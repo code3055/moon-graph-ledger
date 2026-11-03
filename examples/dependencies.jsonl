@@ -1,0 +1,3 @@
+{"type":"edge","id":"ab","from":"a","to":"b","kind":"depends_on"}
+{"type":"node","id":"a","kind":"module"}
+{"type":"node","id":"b","kind":"module"}

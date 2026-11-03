@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const cli = resolve(root, '_build/js/debug/build/cmd/moon-graph/moon-graph.js');
+const sandbox = mkdtempSync(join(tmpdir(), 'graphledger-test-'));
+function run(args, code = 0) {
+  const r = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
+  assert.equal(r.status, code, `${args.join(' ')}\n${r.stdout}\n${r.stderr}`);
+  return r.stdout.trim();
+}
+function json(args, code = 0) { return JSON.parse(run(args, code)); }
+test('roundtrip, canonical import, stats and node provenance', () => {
+  const output = join(sandbox, 'snapshot.json');
+  run(['import', 'examples/docs-graph.json', '--out', output]);
+  const stats = json(['stats', output]);
+  assert.equal(stats.node_count, 4);
+  assert.equal(stats.strong_component_count, 4);
+  const explanation = json(['explain', output, 'docs/index.md']);
+  assert.equal(explanation.outgoing[0].source, 'docs/index.md:12');
+  assert.deepEqual(json(['import', output]), JSON.parse(readFileSync(output, 'utf8')));
+});
+test('rule failures, Markdown export and real error exit codes', () => {
+  const output = join(sandbox, 'docs.json');
+  run(['docs', 'examples/docs', '--out', output]);
+  const report = json(['audit', output, '--rules', 'examples/docs-rules.json'], 1);
+  assert.deepEqual(report.findings[0].witness, ['api.md']);
+  const md = run(['audit', output, '--rules', 'examples/docs-rules.json', '--format', 'markdown'], 1);
+  assert.ok(md.includes('# MoonGraph Ledger audit'));
+  assert.ok(md.includes('no_missing_targets'));
+});
+test('invalid options and rules fail closed, input cannot be overwritten', () => {
+  run(['stats', 'examples/docs-graph.json', '--typo', 'value'], 2);
+  run(['import', 'examples/docs-graph.json', '--out'], 2);
+  run(['import', 'examples/docs-graph.json', '--format', 'bad'], 2);
+  run(['audit', 'examples/docs-graph.json', '--rules', 'missing.json'], 2);
+  run(['import', 'examples/docs-graph.json', '--out', 'examples/docs-graph.json'], 2);
+  const invalid = join(sandbox, 'invalid-rules.json');
+  writeFileSync(invalid, '{"acyclic":"false"}');
+  run(['audit', 'examples/docs-graph.json', '--rules', invalid], 2);
+});
+test('JSONL forward references, impact direction and semantic diff', () => {
+  const input = join(sandbox, 'input.jsonl');
+  writeFileSync(input, '{"type":"edge","from":"a","to":"b"}\n{"type":"node","id":"a"}\n{"type":"node","id":"b"}');
+  const output = join(sandbox, 'jsonl.json');
+  run(['import', input, '--format', 'jsonl', '--out', output]);
+  assert.deepEqual(json(['impact', output, 'b', '--direction', 'upstream']).paths[0].path, ['b', 'a']);
+  const delta = json(['diff', 'examples/docs-graph.json', 'examples/docs-graph-v2.json']);
+  assert.deepEqual(delta.added_nodes, ['docs/changelog.md']);
+  assert.deepEqual(delta.changed_nodes, ['docs/index.md']);
+});
+test('immutable storage deduplicates content and detects changed stored bytes', () => {
+  const store = join(sandbox, 'store');
+  const args = ['commit', 'examples/docs-graph.json', '--store', store];
+  const destination = run(args);
+  assert.equal(run(args), destination);
+  assert.equal(readdirSync(join(store, 'snapshots')).length, 1);
+  assert.equal(json(['stats', destination]).node_count, 4);
+  writeFileSync(destination, 'corrupted');
+  run(args, 2);
+  assert.equal(readFileSync(destination, 'utf8'), 'corrupted');
+});

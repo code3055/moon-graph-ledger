@@ -1,0 +1,1 @@
+{"name":"moon-graph-ledger","private":true,"scripts":{"check":"moon check","build":"moon build --target js","test":"moon test && moon build --target js && node --test tests/cli.test.mjs"}}

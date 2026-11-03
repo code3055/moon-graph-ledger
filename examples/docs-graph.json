@@ -1,0 +1,12 @@
+{
+  "nodes": [
+    {"id":"docs/index.md","kind":"document","label":"Index","source":"docs/index.md","properties":{"words":18}},
+    {"id":"docs/install.md","kind":"document","label":"Install","source":"docs/install.md"},
+    {"id":"pkg/core","kind":"package","label":"core","source":"moon.mod"},
+    {"id":"docs/orphan.md","kind":"document","label":"Orphan","source":"docs/orphan.md"}
+  ],
+  "edges": [
+    {"id":"ref-index-install","from":"docs/index.md","to":"docs/install.md","kind":"links","source":"docs/index.md:12"},
+    {"id":"depends-core","from":"pkg/core","to":"docs/install.md","kind":"documents","source":"README.md:8"}
+  ]
+}

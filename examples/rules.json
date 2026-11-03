@@ -1,0 +1,6 @@
+{
+  "acyclic": true,
+  "no_isolated_nodes": true,
+  "max_out_degree": 4,
+  "required_root": "docs/index.md"
+}

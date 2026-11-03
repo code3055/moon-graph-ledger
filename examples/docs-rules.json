@@ -1,0 +1,7 @@
+{
+  "acyclic": true,
+  "no_isolated_nodes": true,
+  "no_missing_targets": true,
+  "max_out_degree": 8,
+  "required_root": "index.md"
+}
