@@ -1,0 +1,160 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/moon-graph-ledger/graphledger"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn audit(Graph, RuleSet) -> AuditReport
+
+pub fn audit_markdown(AuditReport) -> String
+
+pub fn canonical_graph(Graph) -> Graph
+
+pub fn cycle_witness(Graph) -> Array[String]
+
+pub fn default_rules() -> RuleSet
+
+pub fn diff(Graph, Graph) -> GraphDelta
+
+pub fn explain_node(Graph, String) -> Result[ExplainNode, String]
+
+pub fn find_node(Graph, String) -> Node?
+
+pub fn fingerprint(Graph) -> String
+
+pub fn graph_json(Graph) -> String
+
+pub fn graph_stats(Graph) -> GraphStats
+
+pub fn impact(Graph, String, String) -> Result[ImpactReport, String]
+
+pub fn incident_edges(Graph, String) -> (Array[Edge], Array[Edge])
+
+pub fn markdown_graph(Array[MarkdownFile]) -> Result[Graph, String]
+
+pub fn markdown_graph_json(String) -> Result[Graph, String]
+
+pub fn parse_graph(String) -> Result[Graph, String]
+
+pub fn parse_jsonl(String) -> Result[Graph, String]
+
+pub fn parse_rules(String) -> Result[RuleSet, String]
+
+pub fn parse_snapshot(String) -> Result[Graph, String]
+
+pub fn[T : ToJson] report_json(T) -> String
+
+pub fn strong_components(Graph) -> Array[Array[String]]
+
+// Errors
+
+// Types and methods
+pub(all) struct AuditReport {
+  tool : String
+  fingerprint : String
+  stats : GraphStats
+  findings : Array[Finding]
+} derive(ToJson)
+pub fn AuditReport::to_json(Self) -> Json
+
+pub(all) struct Edge {
+  id : String
+  from : String
+  to : String
+  kind : String
+  source : String
+  properties : Json
+} derive(ToJson)
+pub fn Edge::to_json(Self) -> Json
+
+pub(all) struct ExplainNode {
+  node : Node
+  incoming : Array[Edge]
+  outgoing : Array[Edge]
+  fingerprint : String
+} derive(ToJson)
+pub fn ExplainNode::to_json(Self) -> Json
+
+pub(all) struct Finding {
+  rule : String
+  severity : String
+  message : String
+  witness : Array[String]
+} derive(ToJson)
+pub fn Finding::to_json(Self) -> Json
+
+pub(all) struct Graph {
+  nodes : Array[Node]
+  edges : Array[Edge]
+} derive(ToJson)
+pub fn Graph::to_json(Self) -> Json
+
+pub(all) struct GraphDelta {
+  base_fingerprint : String
+  head_fingerprint : String
+  added_nodes : Array[String]
+  removed_nodes : Array[String]
+  changed_nodes : Array[String]
+  added_edges : Array[String]
+  removed_edges : Array[String]
+  changed_edge_count : Int
+  changed_edges : Array[String]
+} derive(ToJson)
+pub fn GraphDelta::to_json(Self) -> Json
+
+pub(all) struct GraphStats {
+  node_count : Int
+  edge_count : Int
+  isolated_node_count : Int
+  max_out_degree : Int
+  weak_component_count : Int
+  cyclic : Bool
+  strong_component_count : Int
+} derive(ToJson)
+pub fn GraphStats::to_json(Self) -> Json
+
+pub(all) struct ImpactPath {
+  node : String
+  distance : Int
+  path : Array[String]
+} derive(ToJson)
+pub fn ImpactPath::to_json(Self) -> Json
+
+pub(all) struct ImpactReport {
+  root : String
+  direction : String
+  reachable_count : Int
+  paths : Array[ImpactPath]
+  fingerprint : String
+} derive(ToJson)
+pub fn ImpactReport::to_json(Self) -> Json
+
+pub(all) struct MarkdownFile {
+  path : String
+  content : String
+} derive(@json.FromJson)
+pub fn MarkdownFile::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+
+pub(all) struct Node {
+  id : String
+  kind : String
+  label : String
+  source : String
+  properties : Json
+} derive(ToJson)
+pub fn Node::to_json(Self) -> Json
+
+pub(all) struct RuleSet {
+  acyclic : Bool
+  no_isolated_nodes : Bool
+  no_missing_targets : Bool
+  max_out_degree : Int
+  required_root : String
+} derive(ToJson)
+pub fn RuleSet::to_json(Self) -> Json
+
+// Type aliases
+
+// Traits
