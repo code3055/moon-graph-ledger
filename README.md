@@ -97,7 +97,7 @@ JSONL：
 
 ## MoonBit 库
 
-模块暂名 `moonbit-community/moon-graph-ledger`，尚未注册或发布。公共 API 位于 `src/graphledger/pkg.generated.mbti`。图核心全部使用 MoonBit 与标准库，无第三方包；可通过 `parse_graph` / `parse_jsonl` / `markdown_graph` 创建有效图，再调用 `audit`、`diff`、`impact`、`strong_components`。直接构造 `Graph` 的调用者必须保证 ID 唯一、所有端点存在。
+模块名 `code3055/moon-graph-ledger`，用 `moon add code3055/moon-graph-ledger` 引入。公共 API 位于 `src/graphledger/pkg.generated.mbti`。图核心全部使用 MoonBit 与标准库，无第三方包；可通过 `parse_graph` / `parse_jsonl` / `markdown_graph` 创建有效图，再调用 `audit`、`diff`、`impact`、`strong_components`。直接构造 `Graph` 的调用者必须保证 ID 唯一、所有端点存在。
 
 ## 验证
 

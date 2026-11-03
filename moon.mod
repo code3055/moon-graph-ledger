@@ -1,4 +1,4 @@
-name = "moonbit-community/moon-graph-ledger"
+name = "code3055/moon-graph-ledger"
 
 version = "0.1.0"
 
@@ -9,6 +9,8 @@ preferred_target = "js"
 description = "Deterministic graph data ledger, audit and regression analysis"
 
 license = "MIT"
+
+repository = "https://github.com/code3055/moon-gragh-ledger"
 
 readme = "README.md"
 

@@ -1,6 +1,6 @@
 import {
   "moonbitlang/core/env",
-  "moonbit-community/moon-graph-ledger/graphledger",
+  "code3055/moon-graph-ledger/graphledger",
 }
 
 pkgtype(kind: "executable")

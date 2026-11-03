@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/moon-graph-ledger/graphledger"
+package "code3055/moon-graph-ledger/graphledger"
 
 import {
   "moonbitlang/core/json",
