@@ -53,6 +53,7 @@ fn usage() -> String {
   "  moon-graph impact-diff <before.json> <after.json> <node-id> [--direction downstream|upstream]\n" +
   "  moon-graph merge <base.json> <left.json> <right.json> [--out <merged.json>]\n" +
   "  moon-graph stats <snapshot.json>\n\n" +
+  "  moon-graph rank <snapshot.json>\n\n" +
   "Graph JSON has nodes[] and edges[]; edge endpoints must exist.\n" +
   "Audit rules: acyclic, no_isolated_nodes, max_out_degree, required_root."
 }
@@ -104,7 +105,7 @@ fn run() -> Unit {
   }
   let command = args[0]
   let positional = match command {
-    "import" | "ingest" | "docs" | "audit" | "stats" | "commit" => 2
+    "import" | "ingest" | "docs" | "audit" | "stats" | "commit" | "rank" => 2
     "diff" | "explain" | "impact" => 3
     "impact-diff" => 4
     "merge" => 4
@@ -220,7 +221,10 @@ fn run() -> Unit {
     }
     return
   }
-  if command == "audit" || command == "stats" || command == "explain" {
+  if command == "audit" ||
+    command == "stats" ||
+    command == "explain" ||
+    command == "rank" {
     if args.length() < 2 {
       fail(command + " requires a snapshot path", 2)
       return
@@ -236,6 +240,13 @@ fn run() -> Unit {
       ignore(
         emit(@graphledger.report_json(@graphledger.graph_stats(graph)), ""),
       )
+      return
+    }
+    if command == "rank" {
+      match @graphledger.page_rank(graph, @graphledger.default_rank_options()) {
+        Err(error) => fail(error, 2)
+        Ok(ranks) => ignore(emit(@graphledger.report_json(ranks), ""))
+      }
       return
     }
     if command == "explain" {

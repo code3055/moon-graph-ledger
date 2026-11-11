@@ -347,3 +347,19 @@ test "canonical sorted ids" {
   )
   assert_eq(canonical_graph(g).nodes.map(n => n.id), ["left", "right", "root"])
 }
+
+///|
+test "PageRank conserves probability and ranks a destination above its source" {
+  let graph = fixture(
+    "{\"nodes\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"edges\":[{\"from\":\"a\",\"to\":\"b\"}]}",
+  )
+  let result = match page_rank(graph, default_rank_options()) {
+    Ok(ranks) => ranks
+    Err(error) => fail(error)
+  }
+  assert_eq(result[0].node, "b")
+  assert_true((result[0].score + result[1].score - 1.0).abs() < 0.00001)
+  assert_true(
+    page_rank(graph, { ..default_rank_options(), damping: 1.0, }) is Err(_),
+  )
+}

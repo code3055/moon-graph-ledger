@@ -79,3 +79,8 @@ test('three-way merge keeps independent node additions and rejects conflicting e
   writeFileSync(right, JSON.stringify({ nodes:[{id:'root',label:'R'}], edges:[] }));
   assert.deepEqual(json(['merge', base, left, right], 1).conflicts, ['node:root']);
 });
+test('PageRank reports stable destination prominence', () => {
+  const ranks = json(['rank', 'examples/docs-graph.json']);
+  assert.equal(ranks[0].node, 'docs/install.md');
+  assert.ok(Math.abs(ranks.reduce((sum, item) => sum + item.score, 0) - 1) < 1e-5);
+});

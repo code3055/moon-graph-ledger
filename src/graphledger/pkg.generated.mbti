@@ -14,6 +14,8 @@ pub fn canonical_graph(Graph) -> Graph
 
 pub fn cycle_witness(Graph) -> Array[String]
 
+pub fn default_rank_options() -> RankOptions
+
 pub fn default_rules() -> RuleSet
 
 pub fn diff(Graph, Graph) -> GraphDelta
@@ -41,6 +43,8 @@ pub fn markdown_graph(Array[MarkdownFile]) -> Result[Graph, String]
 pub fn markdown_graph_json(String) -> Result[Graph, String]
 
 pub fn merge_graphs(Graph, Graph, Graph) -> MergeResult
+
+pub fn page_rank(Graph, RankOptions) -> Result[Array[NodeRank], String]
 
 pub fn parse_graph(String) -> Result[Graph, String]
 
@@ -179,6 +183,19 @@ pub(all) struct Node {
   properties : Json
 } derive(ToJson)
 pub fn Node::to_json(Self) -> Json
+
+pub(all) struct NodeRank {
+  node : String
+  score : Double
+} derive(ToJson)
+pub fn NodeRank::to_json(Self) -> Json
+
+pub(all) struct RankOptions {
+  damping : Double
+  iterations : Int
+  tolerance : Double
+} derive(ToJson)
+pub fn RankOptions::to_json(Self) -> Json
 
 pub(all) struct RuleSet {
   acyclic : Bool
