@@ -221,7 +221,6 @@ test "typed graph query returns stable induced subgraphs" {
   )
   let found = match
     query_graph(graph, {
-      ..empty_query(),
       node_kind: "package",
       id_prefix: "pkg/",
       label_contains: "core",
@@ -382,4 +381,16 @@ test "DOT exporter quotes identifiers and escapes labels" {
   let rendered = graph_dot(graph)
   assert_true(rendered.contains("\"a b\" -> \"c\""))
   assert_true(rendered.contains("[id=\"e\""))
+}
+
+///|
+test "bridges exclude cycles and parallel edges" {
+  let graph = fixture(
+    "{\"nodes\":[{\"id\":\"a\"},{\"id\":\"b\"},{\"id\":\"c\"},{\"id\":\"tail\"}],\"edges\":[{\"id\":\"ab\",\"from\":\"a\",\"to\":\"b\"},{\"id\":\"bc\",\"from\":\"b\",\"to\":\"c\"},{\"id\":\"ca\",\"from\":\"c\",\"to\":\"a\"},{\"id\":\"ct\",\"from\":\"c\",\"to\":\"tail\"}]}",
+  )
+  assert_eq(bridges(graph), ["ct"])
+  let parallel = fixture(
+    "{\"nodes\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"edges\":[{\"id\":\"one\",\"from\":\"a\",\"to\":\"b\"},{\"id\":\"two\",\"from\":\"a\",\"to\":\"b\"}]}",
+  )
+  assert_eq(bridges(parallel), [])
 }

@@ -94,3 +94,6 @@ test('DOT export includes stable quoted identifiers', () => {
   assert.ok(dot.includes('\"docs/index.md\" -> \"docs/install.md\"'));
   assert.ok(dot.startsWith('digraph G {'));
 });
+test('bridge report identifies links whose removal disconnects the graph', () => {
+  assert.deepEqual(json(['bridges', 'examples/docs-graph.json']), ['depends-core', 'ref-index-install']);
+});

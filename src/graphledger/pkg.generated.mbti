@@ -10,6 +10,8 @@ pub fn audit(Graph, RuleSet) -> AuditReport
 
 pub fn audit_markdown(AuditReport) -> String
 
+pub fn bridges(Graph) -> Array[String]
+
 pub fn canonical_graph(Graph) -> Graph
 
 pub fn cycle_witness(Graph) -> Array[String]

@@ -26,6 +26,11 @@ node $cli stats "$env:TEMP\graph.json"
 node $cli diff examples/docs-graph.json examples/docs-graph-v2.json
 node $cli impact examples/docs-graph.json docs/install.md --direction upstream
 node $cli explain examples/docs-graph.json docs/index.md
+node $cli impact-diff examples/docs-graph.json examples/docs-graph-v2.json docs/index.md
+node $cli rank examples/docs-graph.json
+node $cli kcore examples/docs-graph.json
+node $cli bridges examples/docs-graph.json
+node $cli dot examples/docs-graph.json --out graph.dot
 ```
 
 `commit` 是本地数据快照操作，不会创建 Git commit。快照写入 `.ledger/snapshots/<fingerprint>.json`，可以直接交给其他命令读取。相同内容复用同一文件；已有文件内容不一致时拒绝写入。发布通过同目录临时文件和排他硬链接完成，要求文件系统支持硬链接。
@@ -89,6 +94,12 @@ JSONL：
 
 - `stats`：节点数、边数、孤立点、最大出度、弱/强连通分量数、有向环判断。
 - `impact`：默认 downstream，支持 upstream；每个结果附确定性最短路径。它表示图可达性，不预测业务故障概率。
+- `impact-diff`：比较版本间的可达范围，并为新增节点提供路径见证。
+- `merge`：三方合并快照；同 ID 或端点删除冲突会显式报告。
+- `rank`：计算确定性 PageRank。
+- `kcore`：定位无向视角下的稠密核心。
+- `bridges`：找出删除后会断开弱连通结构的边。
+- `dot`：导出供 Graphviz 使用的 DOT 文件。
 - `diff`：按稳定 ID 报告新增、删除、属性或端点变化的节点/边；包括变更边 ID 和两侧指纹。
 - `explain`：节点属性、来源、入边、出边和快照指纹。
 - `audit --format markdown`：可读审计报告；默认输出 JSON。可用 `--out` 保存。

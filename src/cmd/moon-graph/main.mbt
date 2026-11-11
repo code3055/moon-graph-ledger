@@ -55,6 +55,7 @@ fn usage() -> String {
   "  moon-graph stats <snapshot.json>\n\n" +
   "  moon-graph rank <snapshot.json>\n" +
   "  moon-graph kcore <snapshot.json>\n" +
+  "  moon-graph bridges <snapshot.json>\n" +
   "  moon-graph dot <snapshot.json> [--out graph.dot]\n\n" +
   "Graph JSON has nodes[] and edges[]; edge endpoints must exist.\n" +
   "Audit rules: acyclic, no_isolated_nodes, max_out_degree, required_root."
@@ -115,6 +116,7 @@ fn run() -> Unit {
     | "commit"
     | "rank"
     | "kcore"
+    | "bridges"
     | "dot" => 2
     "diff" | "explain" | "impact" => 3
     "impact-diff" => 4
@@ -235,7 +237,8 @@ fn run() -> Unit {
     command == "stats" ||
     command == "explain" ||
     command == "rank" ||
-    command == "kcore" {
+    command == "kcore" ||
+    command == "bridges" {
     if args.length() < 2 {
       fail(command + " requires a snapshot path", 2)
       return
@@ -262,6 +265,10 @@ fn run() -> Unit {
     }
     if command == "kcore" {
       ignore(emit(@graphledger.report_json(@graphledger.k_core(graph)), ""))
+      return
+    }
+    if command == "bridges" {
+      ignore(emit(@graphledger.report_json(@graphledger.bridges(graph)), ""))
       return
     }
     if command == "explain" {
