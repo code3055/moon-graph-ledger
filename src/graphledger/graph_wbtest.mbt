@@ -215,6 +215,28 @@ test "required root checks reachability not only existence" {
 }
 
 ///|
+test "typed graph query returns stable induced subgraphs" {
+  let graph = fixture(
+    "{\"nodes\":[{\"id\":\"pkg/a\",\"kind\":\"package\",\"label\":\"core alpha\"},{\"id\":\"pkg/b\",\"kind\":\"package\",\"label\":\"core beta\"},{\"id\":\"doc/a\",\"kind\":\"document\",\"label\":\"core guide\"}],\"edges\":[{\"id\":\"ab\",\"from\":\"pkg/a\",\"to\":\"pkg/b\",\"kind\":\"depends\"},{\"id\":\"ad\",\"from\":\"pkg/a\",\"to\":\"doc/a\",\"kind\":\"documents\"}]}",
+  )
+  let found = match
+    query_graph(graph, {
+      ..empty_query(),
+      node_kind: "package",
+      id_prefix: "pkg/",
+      label_contains: "core",
+      edge_kind: "depends",
+      limit: 2,
+    }) {
+    Ok(value) => value
+    Err(error) => fail(error)
+  }
+  assert_eq(found.nodes.map(n => n.id), ["pkg/a", "pkg/b"])
+  assert_eq(found.edges.map(e => e.id), ["ab"])
+  assert_true(query_graph(graph, { ..empty_query(), limit: -1, }) is Err(_))
+}
+
+///|
 test "Markdown input ordering and unrelated files do not change existing edge IDs" {
   let docs : Array[MarkdownFile] = [
     {

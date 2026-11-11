@@ -18,6 +18,8 @@ pub fn default_rules() -> RuleSet
 
 pub fn diff(Graph, Graph) -> GraphDelta
 
+pub fn empty_query() -> GraphQuery
+
 pub fn explain_node(Graph, String) -> Result[ExplainNode, String]
 
 pub fn find_node(Graph, String) -> Node?
@@ -43,6 +45,8 @@ pub fn parse_jsonl(String) -> Result[Graph, String]
 pub fn parse_rules(String) -> Result[RuleSet, String]
 
 pub fn parse_snapshot(String) -> Result[Graph, String]
+
+pub fn query_graph(Graph, GraphQuery) -> Result[Graph, String]
 
 pub fn[T : ToJson] report_json(T) -> String
 
@@ -103,6 +107,15 @@ pub(all) struct GraphDelta {
   changed_edges : Array[String]
 } derive(ToJson)
 pub fn GraphDelta::to_json(Self) -> Json
+
+pub(all) struct GraphQuery {
+  node_kind : String
+  id_prefix : String
+  label_contains : String
+  edge_kind : String
+  limit : Int
+} derive(ToJson)
+pub fn GraphQuery::to_json(Self) -> Json
 
 pub(all) struct GraphStats {
   node_count : Int
