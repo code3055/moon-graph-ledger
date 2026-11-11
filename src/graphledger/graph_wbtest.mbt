@@ -363,3 +363,13 @@ test "PageRank conserves probability and ranks a destination above its source" {
     page_rank(graph, { ..default_rank_options(), damping: 1.0, }) is Err(_),
   )
 }
+
+///|
+test "k-core finds dense triangle and excludes a leaf" {
+  let graph = fixture(
+    "{\"nodes\":[{\"id\":\"a\"},{\"id\":\"b\"},{\"id\":\"c\"},{\"id\":\"leaf\"}],\"edges\":[{\"from\":\"a\",\"to\":\"b\"},{\"from\":\"b\",\"to\":\"c\"},{\"from\":\"c\",\"to\":\"a\"},{\"from\":\"c\",\"to\":\"leaf\"}]}",
+  )
+  let report = k_core(graph)
+  assert_eq(report.degeneracy, 2)
+  assert_eq(report.nodes.map(n => n.core), [2, 2, 2, 1])
+}

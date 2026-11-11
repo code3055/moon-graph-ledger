@@ -38,6 +38,8 @@ pub fn impact_delta(Graph, Graph, String, String) -> Result[ImpactDelta, String]
 
 pub fn incident_edges(Graph, String) -> (Array[Edge], Array[Edge])
 
+pub fn k_core(Graph) -> CoreReport
+
 pub fn markdown_graph(Array[MarkdownFile]) -> Result[Graph, String]
 
 pub fn markdown_graph_json(String) -> Result[Graph, String]
@@ -70,6 +72,18 @@ pub(all) struct AuditReport {
   findings : Array[Finding]
 } derive(ToJson)
 pub fn AuditReport::to_json(Self) -> Json
+
+pub(all) struct CoreNumber {
+  node : String
+  core : Int
+} derive(ToJson)
+pub fn CoreNumber::to_json(Self) -> Json
+
+pub(all) struct CoreReport {
+  degeneracy : Int
+  nodes : Array[CoreNumber]
+} derive(ToJson)
+pub fn CoreReport::to_json(Self) -> Json
 
 pub(all) struct Edge {
   id : String

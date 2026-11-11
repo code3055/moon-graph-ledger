@@ -84,3 +84,8 @@ test('PageRank reports stable destination prominence', () => {
   assert.equal(ranks[0].node, 'docs/install.md');
   assert.ok(Math.abs(ranks.reduce((sum, item) => sum + item.score, 0) - 1) < 1e-5);
 });
+test('k-core reports the dense core', () => {
+  const result = json(['kcore', 'examples/docs-graph.json']);
+  assert.equal(result.degeneracy, 1);
+  assert.equal(result.nodes.find(n => n.node === 'docs/orphan.md').core, 0);
+});
