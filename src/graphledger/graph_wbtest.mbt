@@ -237,6 +237,29 @@ test "typed graph query returns stable induced subgraphs" {
 }
 
 ///|
+test "impact delta explains newly reachable nodes and root removal" {
+  let before = fixture(
+    "{\"nodes\":[{\"id\":\"root\"},{\"id\":\"a\"},{\"id\":\"b\"}],\"edges\":[{\"id\":\"ra\",\"from\":\"root\",\"to\":\"a\"}]}",
+  )
+  let after = fixture(
+    "{\"nodes\":[{\"id\":\"root\"},{\"id\":\"a\"},{\"id\":\"b\"}],\"edges\":[{\"id\":\"ra\",\"from\":\"root\",\"to\":\"a\"},{\"id\":\"ab\",\"from\":\"a\",\"to\":\"b\"}]}",
+  )
+  let delta = match impact_delta(before, after, "root", "downstream") {
+    Ok(value) => value
+    Err(error) => fail(error)
+  }
+  assert_eq(delta.added, ["b"])
+  assert_eq(delta.removed, [])
+  assert_eq(delta.added_paths[0].path, ["root", "a", "b"])
+  let removed_root = match impact_delta(before, after, "root", "upstream") {
+    Ok(value) => value
+    Err(error) => fail(error)
+  }
+  assert_eq(removed_root.added, [])
+  assert_true(impact_delta(before, after, "absent", "downstream") is Err(_))
+}
+
+///|
 test "Markdown input ordering and unrelated files do not change existing edge IDs" {
   let docs : Array[MarkdownFile] = [
     {

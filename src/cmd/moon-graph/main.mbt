@@ -50,6 +50,7 @@ fn usage() -> String {
   "  moon-graph diff <base.json> <head.json> [--out delta.json]\n" +
   "  moon-graph explain <snapshot.json> <node-id>\n" +
   "  moon-graph impact <snapshot.json> <node-id> [--direction downstream|upstream]\n" +
+  "  moon-graph impact-diff <before.json> <after.json> <node-id> [--direction downstream|upstream]\n" +
   "  moon-graph stats <snapshot.json>\n\n" +
   "Graph JSON has nodes[] and edges[]; edge endpoints must exist.\n" +
   "Audit rules: acyclic, no_isolated_nodes, max_out_degree, required_root."
@@ -104,6 +105,7 @@ fn run() -> Unit {
   let positional = match command {
     "import" | "ingest" | "docs" | "audit" | "stats" | "commit" => 2
     "diff" | "explain" | "impact" => 3
+    "impact-diff" => 4
     _ => {
       fail("unknown command: " + command, 2)
       return
@@ -128,7 +130,7 @@ fn run() -> Unit {
       "docs" | "diff" => key == "--out"
       "commit" => key == "--store"
       "audit" => key == "--out" || key == "--rules" || key == "--format"
-      "impact" => key == "--direction"
+      "impact" | "impact-diff" => key == "--direction"
       _ => false
     }
     if !allowed || seen.contains(key) || i + 1 >= args.length() {
@@ -339,6 +341,28 @@ fn run() -> Unit {
         option_value(args, "--out").unwrap_or(""),
       ) {
       fail("cannot write diff report", 2)
+    }
+    return
+  }
+  if command == "impact-diff" {
+    let before = match load_graph(args[1]) {
+      Err(error) => {
+        fail(error, 2)
+        return
+      }
+      Ok(graph) => graph
+    }
+    let after = match load_graph(args[2]) {
+      Err(error) => {
+        fail(error, 2)
+        return
+      }
+      Ok(graph) => graph
+    }
+    let direction = option_value(args, "--direction").unwrap_or("downstream")
+    match @graphledger.impact_delta(before, after, args[3], direction) {
+      Err(error) => fail(error, 2)
+      Ok(report) => ignore(emit(@graphledger.report_json(report), ""))
     }
     return
   }

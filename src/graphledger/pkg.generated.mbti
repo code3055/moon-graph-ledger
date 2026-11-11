@@ -32,6 +32,8 @@ pub fn graph_stats(Graph) -> GraphStats
 
 pub fn impact(Graph, String, String) -> Result[ImpactReport, String]
 
+pub fn impact_delta(Graph, Graph, String, String) -> Result[ImpactDelta, String]
+
 pub fn incident_edges(Graph, String) -> (Array[Edge], Array[Edge])
 
 pub fn markdown_graph(Array[MarkdownFile]) -> Result[Graph, String]
@@ -127,6 +129,17 @@ pub(all) struct GraphStats {
   strong_component_count : Int
 } derive(ToJson)
 pub fn GraphStats::to_json(Self) -> Json
+
+pub(all) struct ImpactDelta {
+  root : String
+  direction : String
+  added : Array[String]
+  removed : Array[String]
+  added_paths : Array[ImpactPath]
+  before_fingerprint : String
+  after_fingerprint : String
+} derive(ToJson)
+pub fn ImpactDelta::to_json(Self) -> Json
 
 pub(all) struct ImpactPath {
   node : String
