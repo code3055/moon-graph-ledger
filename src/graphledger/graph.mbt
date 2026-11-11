@@ -209,8 +209,8 @@ fn string_before(left : String, right : String) -> Bool {
 pub fn canonical_graph(graph : Graph) -> Graph {
   let nodes = graph.nodes.copy()
   let edges = graph.edges.copy()
-  nodes.sort_by_key(n => n.id)
-  edges.sort_by_key(e => e.id)
+  order_nodes(nodes)
+  order_edges(edges)
   { nodes, edges, }
 }
 
@@ -731,19 +731,6 @@ pub(all) struct ImpactReport {
 pub extend ImpactReport with ToJson::{to_json}
 
 ///|
-fn sort_strings(values : Array[String]) -> Unit {
-  for i = 1; i < values.length(); i = i + 1 {
-    let value = values[i]
-    let mut j = i
-    while j > 0 && string_before(value, values[j - 1]) {
-      values[j] = values[j - 1]
-      j = j - 1
-    }
-    values[j] = value
-  }
-}
-
-///|
 /// Return all nodes reachable from `root` and one deterministic shortest
 /// witness path for each result. Downstream follows edge direction; upstream
 /// follows incoming edges in reverse.
@@ -771,7 +758,7 @@ pub fn impact(
   }
   for node in graph.nodes {
     let neighbors = adjacency.get(node.id).unwrap_or([])
-    sort_strings(neighbors)
+    order_strings(neighbors)
     adjacency[node.id] = neighbors
   }
   let parent : Map[String, String] = Map([])
@@ -840,7 +827,7 @@ fn canonical_json(value : Json) -> Json {
   match value {
     Json::Object(obj) => {
       let keys = obj.keys().to_array()
-      keys.sort()
+      order_strings(keys)
       let result : Map[String, Json] = Map([])
       for key in keys {
         result[key] = canonical_json(obj.get(key).unwrap())

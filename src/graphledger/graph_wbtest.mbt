@@ -260,6 +260,32 @@ test "impact delta explains newly reachable nodes and root removal" {
 }
 
 ///|
+test "three-way merge combines independent edits and reports same-ID conflicts" {
+  let base = fixture("{\"nodes\":[{\"id\":\"a\"}],\"edges\":[]}")
+  let left = fixture(
+    "{\"nodes\":[{\"id\":\"a\"},{\"id\":\"left\"}],\"edges\":[]}",
+  )
+  let right = fixture(
+    "{\"nodes\":[{\"id\":\"a\"},{\"id\":\"right\"}],\"edges\":[]}",
+  )
+  match merge_graphs(base, left, right) {
+    Merged(graph) =>
+      assert_eq(graph.nodes.map(n => n.id), ["a", "left", "right"])
+    Conflicted(conflicts) => fail(conflicts.join(","))
+  }
+  let changed_left = fixture(
+    "{\"nodes\":[{\"id\":\"a\",\"label\":\"left\"}],\"edges\":[]}",
+  )
+  let changed_right = fixture(
+    "{\"nodes\":[{\"id\":\"a\",\"label\":\"right\"}],\"edges\":[]}",
+  )
+  match merge_graphs(base, changed_left, changed_right) {
+    Merged(_) => fail("same-ID edits unexpectedly merged")
+    Conflicted(conflicts) => assert_eq(conflicts, ["node:a"])
+  }
+}
+
+///|
 test "Markdown input ordering and unrelated files do not change existing edge IDs" {
   let docs : Array[MarkdownFile] = [
     {
@@ -312,4 +338,12 @@ test "deep graphs use iterative component and cycle traversal" {
   let g = { nodes, edges, }
   assert_eq(strong_components(g).length(), 2000)
   assert_eq(cycle_witness(g).length(), 0)
+}
+
+///|
+test "canonical sorted ids" {
+  let g = fixture(
+    "{\"nodes\":[{\"id\":\"root\"},{\"id\":\"right\"},{\"id\":\"left\"}],\"edges\":[]}",
+  )
+  assert_eq(canonical_graph(g).nodes.map(n => n.id), ["left", "right", "root"])
 }

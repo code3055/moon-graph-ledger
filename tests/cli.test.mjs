@@ -52,6 +52,9 @@ test('JSONL forward references, impact direction and semantic diff', () => {
   const delta = json(['diff', 'examples/docs-graph.json', 'examples/docs-graph-v2.json']);
   assert.deepEqual(delta.added_nodes, ['docs/changelog.md']);
   assert.deepEqual(delta.changed_nodes, ['docs/index.md']);
+  const radius = json(['impact-diff', 'examples/docs-graph.json', 'examples/docs-graph-v2.json', 'docs/index.md']);
+  assert.deepEqual(radius.added, ['docs/changelog.md']);
+  assert.deepEqual(radius.added_paths[0].path, ['docs/index.md', 'docs/changelog.md']);
 });
 test('immutable storage deduplicates content and detects changed stored bytes', () => {
   const store = join(sandbox, 'store');
@@ -63,4 +66,16 @@ test('immutable storage deduplicates content and detects changed stored bytes', 
   writeFileSync(destination, 'corrupted');
   run(args, 2);
   assert.equal(readFileSync(destination, 'utf8'), 'corrupted');
+});
+test('three-way merge keeps independent node additions and rejects conflicting edits', () => {
+  const base = join(sandbox, 'base.json'), left = join(sandbox, 'left.json'), right = join(sandbox, 'right.json');
+  writeFileSync(base, JSON.stringify({ nodes:[{id:'root'}], edges:[] }));
+  writeFileSync(left, JSON.stringify({ nodes:[{id:'root'},{id:'left'}], edges:[] }));
+  writeFileSync(right, JSON.stringify({ nodes:[{id:'root'},{id:'right'}], edges:[] }));
+  const merged = join(sandbox, 'merged.json');
+  run(['merge', base, left, right, '--out', merged]);
+  assert.deepEqual(JSON.parse(readFileSync(merged, 'utf8')).nodes.map(n => n.id), ['left', 'right', 'root'].sort());
+  writeFileSync(left, JSON.stringify({ nodes:[{id:'root',label:'L'}], edges:[] }));
+  writeFileSync(right, JSON.stringify({ nodes:[{id:'root',label:'R'}], edges:[] }));
+  assert.deepEqual(json(['merge', base, left, right], 1).conflicts, ['node:root']);
 });

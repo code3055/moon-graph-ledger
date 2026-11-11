@@ -45,7 +45,7 @@ pub fn query_graph(graph : Graph, query : GraphQuery) -> Result[Graph, String] {
     }
     matched.push(node)
   }
-  matched.sort_by_key(n => n.id)
+  order_nodes(matched)
   if query.limit > 0 && matched.length() > query.limit {
     matched.truncate(query.limit)
   }
@@ -140,8 +140,8 @@ pub fn impact_delta(
       removed.push(id)
     }
   }
-  added.sort()
-  removed.sort()
+  order_strings(added)
+  order_strings(removed)
   match new_result {
     Some(result) =>
       for path in result.paths {

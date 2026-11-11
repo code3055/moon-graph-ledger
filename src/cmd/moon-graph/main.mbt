@@ -51,6 +51,7 @@ fn usage() -> String {
   "  moon-graph explain <snapshot.json> <node-id>\n" +
   "  moon-graph impact <snapshot.json> <node-id> [--direction downstream|upstream]\n" +
   "  moon-graph impact-diff <before.json> <after.json> <node-id> [--direction downstream|upstream]\n" +
+  "  moon-graph merge <base.json> <left.json> <right.json> [--out <merged.json>]\n" +
   "  moon-graph stats <snapshot.json>\n\n" +
   "Graph JSON has nodes[] and edges[]; edge endpoints must exist.\n" +
   "Audit rules: acyclic, no_isolated_nodes, max_out_degree, required_root."
@@ -106,6 +107,7 @@ fn run() -> Unit {
     "import" | "ingest" | "docs" | "audit" | "stats" | "commit" => 2
     "diff" | "explain" | "impact" => 3
     "impact-diff" => 4
+    "merge" => 4
     _ => {
       fail("unknown command: " + command, 2)
       return
@@ -127,7 +129,7 @@ fn run() -> Unit {
     let key = args[i]
     let allowed = match command {
       "import" | "ingest" => key == "--out" || key == "--format"
-      "docs" | "diff" => key == "--out"
+      "docs" | "diff" | "merge" => key == "--out"
       "commit" => key == "--store"
       "audit" => key == "--out" || key == "--rules" || key == "--format"
       "impact" | "impact-diff" => key == "--direction"
@@ -153,8 +155,11 @@ fn run() -> Unit {
   }
   if option_value(args, "--out") is Some(output) {
     let inputs = [args[1]]
-    if command == "diff" {
+    if command == "diff" || command == "merge" {
       inputs.push(args[2])
+      if command == "merge" {
+        inputs.push(args[3])
+      }
     }
     if option_value(args, "--rules") is Some(path) {
       inputs.push(path)
@@ -363,6 +368,43 @@ fn run() -> Unit {
     match @graphledger.impact_delta(before, after, args[3], direction) {
       Err(error) => fail(error, 2)
       Ok(report) => ignore(emit(@graphledger.report_json(report), ""))
+    }
+    return
+  }
+  if command == "merge" {
+    let base = match load_graph(args[1]) {
+      Err(e) => {
+        fail(e, 2)
+        return
+      }
+      Ok(g) => g
+    }
+    let left = match load_graph(args[2]) {
+      Err(e) => {
+        fail(e, 2)
+        return
+      }
+      Ok(g) => g
+    }
+    let right = match load_graph(args[3]) {
+      Err(e) => {
+        fail(e, 2)
+        return
+      }
+      Ok(g) => g
+    }
+    match @graphledger.merge_graphs(base, left, right) {
+      @graphledger.Merged(graph) =>
+        if !emit(
+            @graphledger.graph_json(graph),
+            option_value(args, "--out").unwrap_or(""),
+          ) {
+          fail("cannot write merged graph", 2)
+        }
+      @graphledger.Conflicted(conflicts) => {
+        println(@graphledger.report_json({ "conflicts": conflicts }))
+        set_exit_code(1)
+      }
     }
     return
   }

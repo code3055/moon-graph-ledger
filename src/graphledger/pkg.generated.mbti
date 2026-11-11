@@ -40,6 +40,8 @@ pub fn markdown_graph(Array[MarkdownFile]) -> Result[Graph, String]
 
 pub fn markdown_graph_json(String) -> Result[Graph, String]
 
+pub fn merge_graphs(Graph, Graph, Graph) -> MergeResult
+
 pub fn parse_graph(String) -> Result[Graph, String]
 
 pub fn parse_jsonl(String) -> Result[Graph, String]
@@ -162,6 +164,12 @@ pub(all) struct MarkdownFile {
   content : String
 } derive(@json.FromJson)
 pub fn MarkdownFile::from_json(Json, @json.JsonPath) -> Self raise @json.JsonDecodeError
+
+pub(all) enum MergeResult {
+  Merged(Graph)
+  Conflicted(Array[String])
+} derive(ToJson)
+pub fn MergeResult::to_json(Self) -> Json
 
 pub(all) struct Node {
   id : String

@@ -160,7 +160,15 @@ fn inline_links(line : String) -> Array[(String, String)] {
 /// This pure API keeps filesystem traversal out of the MoonBit analysis core.
 pub fn markdown_graph(files : Array[MarkdownFile]) -> Result[Graph, String] {
   let files = files.copy()
-  files.sort_by_key(f => f.path)
+  for i = 1; i < files.length(); i = i + 1 {
+    let current = files[i]
+    let mut j = i
+    while j > 0 && string_before(current.path, files[j - 1].path) {
+      files[j] = files[j - 1]
+      j = j - 1
+    }
+    files[j] = current
+  }
   let nodes : Array[Node] = []
   let edges : Array[Edge] = []
   let documents : Map[String, Bool] = Map([])

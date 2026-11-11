@@ -57,10 +57,18 @@ pub fn strong_components(graph : Graph) -> Array[Array[String]] {
         }
       }
     }
-    component.sort()
+    order_strings(component)
     components.push(component)
   }
-  components.sort_by_key(c => c[0])
+  for i = 1; i < components.length(); i = i + 1 {
+    let current = components[i]
+    let mut j = i
+    while j > 0 && string_before(current[0], components[j - 1][0]) {
+      components[j] = components[j - 1]
+      j = j - 1
+    }
+    components[j] = current
+  }
   components
 }
 
@@ -77,7 +85,7 @@ pub fn cycle_witness(graph : Graph) -> Array[String] {
     adjacency.get(edge.from).unwrap().push(edge.to)
   }
   for _, neighbors in adjacency {
-    neighbors.sort()
+    order_strings(neighbors)
   }
   let state : Map[String, Int] = Map([])
   let parent : Map[String, String] = Map([])
