@@ -373,3 +373,13 @@ test "k-core finds dense triangle and excludes a leaf" {
   assert_eq(report.degeneracy, 2)
   assert_eq(report.nodes.map(n => n.core), [2, 2, 2, 1])
 }
+
+///|
+test "DOT exporter quotes identifiers and escapes labels" {
+  let graph = fixture(
+    "{\"nodes\":[{\"id\":\"a b\",\"label\":\"a \\\"quote\\\"\"},{\"id\":\"c\"}],\"edges\":[{\"id\":\"e\",\"from\":\"a b\",\"to\":\"c\"}]}",
+  )
+  let rendered = graph_dot(graph)
+  assert_true(rendered.contains("\"a b\" -> \"c\""))
+  assert_true(rendered.contains("[id=\"e\""))
+}

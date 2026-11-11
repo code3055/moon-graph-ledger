@@ -89,3 +89,8 @@ test('k-core reports the dense core', () => {
   assert.equal(result.degeneracy, 1);
   assert.equal(result.nodes.find(n => n.node === 'docs/orphan.md').core, 0);
 });
+test('DOT export includes stable quoted identifiers', () => {
+  const dot = run(['dot', 'examples/docs-graph.json']);
+  assert.ok(dot.includes('\"docs/index.md\" -> \"docs/install.md\"'));
+  assert.ok(dot.startsWith('digraph G {'));
+});

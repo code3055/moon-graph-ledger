@@ -54,7 +54,8 @@ fn usage() -> String {
   "  moon-graph merge <base.json> <left.json> <right.json> [--out <merged.json>]\n" +
   "  moon-graph stats <snapshot.json>\n\n" +
   "  moon-graph rank <snapshot.json>\n" +
-  "  moon-graph kcore <snapshot.json>\n\n" +
+  "  moon-graph kcore <snapshot.json>\n" +
+  "  moon-graph dot <snapshot.json> [--out graph.dot]\n\n" +
   "Graph JSON has nodes[] and edges[]; edge endpoints must exist.\n" +
   "Audit rules: acyclic, no_isolated_nodes, max_out_degree, required_root."
 }
@@ -113,7 +114,8 @@ fn run() -> Unit {
     | "stats"
     | "commit"
     | "rank"
-    | "kcore" => 2
+    | "kcore"
+    | "dot" => 2
     "diff" | "explain" | "impact" => 3
     "impact-diff" => 4
     "merge" => 4
@@ -138,7 +140,7 @@ fn run() -> Unit {
     let key = args[i]
     let allowed = match command {
       "import" | "ingest" => key == "--out" || key == "--format"
-      "docs" | "diff" | "merge" => key == "--out"
+      "docs" | "diff" | "merge" | "dot" => key == "--out"
       "commit" => key == "--store"
       "audit" => key == "--out" || key == "--rules" || key == "--format"
       "impact" | "impact-diff" => key == "--direction"
@@ -306,6 +308,19 @@ fn run() -> Unit {
       if finding.severity == "error" {
         set_exit_code(1)
       }
+    }
+    return
+  }
+  if command == "dot" {
+    match load_graph(args[1]) {
+      Err(error) => fail(error, 2)
+      Ok(graph) =>
+        if !emit(
+            @graphledger.graph_dot(graph),
+            option_value(args, "--out").unwrap_or(""),
+          ) {
+          fail("cannot write DOT", 2)
+        }
     }
     return
   }

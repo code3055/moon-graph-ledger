@@ -28,6 +28,8 @@ pub fn find_node(Graph, String) -> Node?
 
 pub fn fingerprint(Graph) -> String
 
+pub fn graph_dot(Graph) -> String
+
 pub fn graph_json(Graph) -> String
 
 pub fn graph_stats(Graph) -> GraphStats
