@@ -4,19 +4,38 @@ MoonBit 原生的本地图数据仓与回归审计工具。接收有向属性图
 
 ## 运行
 
-要求 MoonBit 和 Node.js（建议 20+）。本机已验证工具链为 moon 0.1.20260920 / moonc v0.10.14。
+要求 MoonBit 和 Node.js（建议 20+）。本机已验证工具链为 moon 0.1.20260920 / moonc v0.10.14；图核心依赖为 `moonbitlang/x@0.5.5`（与 moonc 0.10.14 匹配；更高版本使用新版 core 的 `Int32`，无法在此工具链编译）。
+
+CLI 是 MoonBit 可执行文件包，同一份源码面向三个后端：
+
+- **js**：Node.js 运行时,带完整 FFI（realpath 去重 + fsync 独占硬链接发布）。
+- **wasm**：线性内存 Wasm，通过 `moonrun` / `moonx` 风格的 Wasm 宿主运行，使用 `moonbitlang/x` 的可移植 I/O。
+- **native**：本机可执行文件，同样使用可移植 I/O。
 
 在本目录打开 PowerShell：
 
 ```powershell
 $env:MOON_HOME = 'E:\moonbit\moonbit-cli'
 $env:PATH = "$env:MOON_HOME\bin;$env:PATH"
-moon check
+moon check                          # js（默认目标）
+moon check --target wasm
+moon check --target native
 moon build --target js
+moon build --target wasm
+moon build --target native          # 需要工具链自带 runtime C 源码
 moon run --target js src/cmd/moon-graph -- --help
+moon run --target wasm src/cmd/moon-graph -- --help
+moon run --target native src/cmd/moon-graph -- --help
 ```
 
-以下示例用 `node` 直接运行 MoonBit 编译产物，避免反复启动构建过程：
+`moon run --target wasm` 也可以直接对已构建的产物使用 `moonrun`：
+
+```powershell
+$wasm = '_build/wasm/debug/build/cmd/moon-graph/moon-graph.wasm'
+moonrun $wasm stats examples/docs-graph.json
+```
+
+以下示例用 `node` 直接运行 JS 产物，避免反复启动构建过程：
 
 ```powershell
 $cli = '_build/js/debug/build/cmd/moon-graph/moon-graph.js'
@@ -108,19 +127,39 @@ JSONL：
 
 ## MoonBit 库
 
-模块名 `code3055/moon-graph-ledger`，用 `moon add code3055/moon-graph-ledger` 引入。公共 API 位于 `src/graphledger/pkg.generated.mbti`。图核心全部使用 MoonBit 与标准库，无第三方包；可通过 `parse_graph` / `parse_jsonl` / `markdown_graph` 创建有效图，再调用 `audit`、`diff`、`impact`、`strong_components`。直接构造 `Graph` 的调用者必须保证 ID 唯一、所有端点存在。
+模块名 `code3055/moon-graph-ledger`，用 `moon add code3055/moon-graph-ledger` 引入。公共 API 位于 `src/graphledger/pkg.generated.mbti`。图核心（`graphledger`）全部使用 MoonBit 与标准库，无第三方包；可通过 `parse_graph` / `parse_jsonl` / `markdown_graph` 创建有效图，再调用 `audit`、`diff`、`impact`、`strong_components`。直接构造 `Graph` 的调用者必须保证 ID 唯一、所有端点存在。CLI 可执行文件包（`cmd/moon-graph`）额外依赖 `moonbitlang/x` 的可移植文件系统/进程 I/O。
+
+## 后端与 moonx
+
+`cmd/moon-graph` 的 `moon.pkg` 声明为 `pkgtype(kind: "executable")`，并产出可移植的 Wasm 工件，因此它是可被 Wasm 宿主直接运行的命令行包。`moonx` 是 MoonBit 的“按需运行已发布可执行包”命令（独立于 `moon`，使用线性内存 `wasm` 后端），需要包已发布到 Mooncakes：
+
+```powershell
+moonx code3055/moon-graph-ledger/cmd/moon-graph@0.1.0 -- --help
+```
+
+`moonx` 不在本工具链（moon 0.1.20260920）中；在本地开发或 CI 里用等价的 `moon run --target wasm src/cmd/moon-graph -- ...` 即可运行同一份 Wasm 代码，无需发布。
+
+I/O 按后端分层，行为差异如下：
+
+- **js**：`src/cmd/moon-graph/main.mbt` 中的 `extern "js"` 直接调用 Node 的 `node:fs`。`commit` 写入临时文件后 `fsync` 并用独占硬链接发布；`--out` 用 realpath 与 inode 检测输入/输出别名。
+- **wasm / native**：`src/cmd/moon-graph/io.mbt` 用 `moonbitlang/x/fs` 的可移植实现。文件读写、目录遍历、退出码语义一致；`commit` 为“校验已有内容 + 普通写入”，不做 fsync/硬链接；`--out` 仅做字符串路径比较，不解析符号链接。相同算法与报告在两个后端产生一致输出，只是发布与别名检测的强度不同（详见 `docs/DESIGN.md`）。
 
 ## 验证
 
 ```powershell
 moon fmt --check
 moon check
+moon check --target wasm
+moon check --target native
 moon test
 moon build --target js
 node --test tests/cli.test.mjs
+moon build --target wasm
+moon run --target wasm src/cmd/moon-graph -- stats examples/docs-graph.json
+moon build --target native          # 若工具链缺少 runtime C 源码则跳过
 ```
 
-或执行 `./verify.ps1 -MoonHome 'E:\moonbit\moonbit-cli'`。测试包含三个节点的全部 512 种有向图、独立可达性预言机、2000 节点深链、语义规范化、JSONL、文档导入以及 CLI 与不可变快照的端到端检查。
+或执行 `./verify.ps1 -MoonHome 'E:\moonbit\moonbit-cli'`。如果本机工具链只带预编译对象、没有 `lib/runtime.c`/`lib/runtime/` 而无法链接 native，使用 `./verify.ps1 -MoonHome 'E:\moonbit\moonbit-cli' -SkipNativeLink`：三后端类型检查、单元测试、JS 端到端和 wasm 冒烟测试仍会全部执行。测试包含三个节点的全部 512 种有向图、独立可达性预言机、2000 节点深链、语义规范化、JSONL、文档导入以及 CLI 与不可变快照的端到端检查。
 
 ## 范围与后续
 

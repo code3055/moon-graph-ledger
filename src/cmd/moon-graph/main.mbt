@@ -1,12 +1,15 @@
 ///|
+#cfg(target="js")
 extern "js" fn read_file(path : String) -> String? =
   #| function(path) { try { return require('node:fs').readFileSync(path, 'utf8'); } catch (_) { return undefined; } }
 
 ///|
+#cfg(target="js")
 extern "js" fn write_file(path : String, content : String) -> Bool =
   #| function(path, content) { try { require('node:fs').writeFileSync(path, content, 'utf8'); return true; } catch (_) { return false; } }
 
 ///|
+#cfg(target="js")
 extern "js" fn read_markdown_tree(path : String) -> String? =
   #| function(root) {
   #|   const fs = require('node:fs'), p = require('node:path');
@@ -30,6 +33,7 @@ extern "js" fn read_markdown_tree(path : String) -> String? =
   #| }
 
 ///|
+#cfg(target="js")
 extern "js" fn set_exit_code(code : Int) -> Unit =
   #| function(code) { process.exitCode = code; }
 
@@ -94,14 +98,9 @@ fn emit(text : String, path : String) -> Bool {
 
 ///|
 fn run() -> Unit {
-  let runtime_args = @env.args()
-  let args : Array[String] = []
-  // `moon run` invokes the JavaScript runtime with the compiled module path
-  // before user arguments; skip the runtime prefix when present.
-  let start = if runtime_args.length() >= 2 { 2 } else { 0 }
-  for i = start; i < runtime_args.length(); i = i + 1 {
-    args.push(runtime_args[i])
-  }
+  // user_args() is target-gated in io.mbt and strips the runtime prefix for
+  // both Node ([node, script]) and native/WASI ([program]) hosts.
+  let args = user_args()
   if args.length() == 0 || args[0] == "--help" || args[0] == "-h" {
     println(usage())
     return
@@ -463,6 +462,7 @@ fn main {
 }
 
 ///|
+#cfg(target="js")
 extern "js" fn distinct_paths(input : String, output : String) -> Bool =
   #| function(input, output) {
   #|   const fs = require('node:fs'), path = require('node:path');
@@ -476,6 +476,7 @@ extern "js" fn distinct_paths(input : String, output : String) -> Bool =
 
 ///|
 // Exclusive publication; verify existing content to detect hash collisions.
+#cfg(target="js")
 extern "js" fn persist_snapshot(
   root : String,
   key : String,

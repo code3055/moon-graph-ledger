@@ -1,1 +1,13 @@
-{"name":"moon-graph-ledger","private":true,"scripts":{"check":"moon check","build":"moon build --target js","test":"moon test && moon build --target js && node --test tests/cli.test.mjs"}}
+{
+  "name": "moon-graph-ledger",
+  "private": true,
+  "scripts": {
+    "check": "moon check && moon check --target wasm && moon check --target native",
+    "build": "moon build --target js && moon build --target wasm && moon build --target native",
+    "build:js": "moon build --target js",
+    "build:wasm": "moon build --target wasm",
+    "build:native": "moon build --target native",
+    "run:wasm": "moon run --target wasm src/cmd/moon-graph --",
+    "test": "moon test && npm run build:js && node --test tests/cli.test.mjs"
+  }
+}

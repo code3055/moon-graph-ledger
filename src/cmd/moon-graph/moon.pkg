@@ -1,6 +1,15 @@
 import {
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+  "moonbitlang/x/path",
+  "moonbitlang/x/sys",
   "code3055/moon-graph-ledger/graphledger",
 }
 
 pkgtype(kind: "executable")
+
+// MoonBit has no conditional imports: x/fs, x/path, x/sys and json are used by
+// the native/wasm I/O adapter only, so the js target reports them as unused.
+
+warnings = "-29"

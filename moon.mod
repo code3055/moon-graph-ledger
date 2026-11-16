@@ -15,3 +15,7 @@ repository = "https://github.com/code3055/moon-gragh-ledger"
 readme = "README.md"
 
 keywords = [ "graph", "audit", "data", "ci" ]
+
+import {
+  "moonbitlang/x@0.5.5",
+}
