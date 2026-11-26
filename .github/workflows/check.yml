@@ -1,0 +1,67 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep CI reproducible: this is the toolchain used to verify the project locally.
+env:
+  MOONBIT_INSTALL_VERSION: '0.1.20260920'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Show versions and refresh registry index
+        run: |
+          moon version --all
+          moon update
+
+      - name: Check formatting
+        run: moon fmt --check
+
+      - name: Type-check js, wasm and native
+        run: |
+          moon check --target js --deny-warn
+          moon check --target wasm --deny-warn
+          moon check --target native --deny-warn
+
+      - name: Unit tests
+        run: moon test
+
+      - name: Build js and wasm
+        run: |
+          moon build --target js
+          moon build --target wasm
+
+      # Native linking needs runtime C sources in the toolchain. Keep it
+      # best-effort so a partial toolchain does not hide js/wasm failures.
+      - name: Build native (best effort)
+        continue-on-error: true
+        run: moon build --target native
+
+      - name: CLI integration tests (js artifact)
+        run: node --test tests/cli.test.mjs
+
+      - name: Wasm CLI smoke test
+        run: moon run --target wasm src/cmd/moon-graph -- stats examples/docs-graph.json

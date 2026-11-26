@@ -1,6 +1,6 @@
 name = "code3055/moon-graph-ledger"
 
-version = "0.1.0"
+version = "0.1.1"
 
 source = "src"
 
@@ -10,7 +10,7 @@ description = "Deterministic graph data ledger, audit and regression analysis"
 
 license = "MIT"
 
-repository = "https://github.com/code3055/moon-gragh-ledger"
+repository = "https://github.com/code3055/moon-graph-ledger"
 
 readme = "README.md"
 
