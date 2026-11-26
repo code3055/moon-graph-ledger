@@ -1,6 +1,6 @@
 name = "code3055/moon-graph-ledger"
 
-version = "0.1.1"
+version = "0.1.2"
 
 source = "src"
 

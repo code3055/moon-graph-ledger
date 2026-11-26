@@ -1,10 +1,14 @@
 param(
-  [string]$MoonHome = 'E:\moonbit\moonbit-cli',
+  [string]$MoonHome = $env:MOON_HOME,
   [switch]$SkipNativeLink
 )
 $ErrorActionPreference = 'Stop'
+if (-not $MoonHome) { $MoonHome = Join-Path $env:USERPROFILE '.moon' }
 $env:MOON_HOME = $MoonHome
-$env:PATH = (Join-Path $MoonHome 'bin') + [IO.Path]::PathSeparator + $env:PATH
+$moonBin = Join-Path $MoonHome 'bin'
+if (Test-Path $moonBin) {
+  $env:PATH = $moonBin + [IO.Path]::PathSeparator + $env:PATH
+}
 Push-Location $PSScriptRoot
 try {
   # Formatting and core unit tests are backend independent.

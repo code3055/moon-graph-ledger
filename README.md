@@ -2,6 +2,38 @@
 
 MoonBit 原生的本地图数据仓与回归审计工具。接收有向属性图，保存不可变快照、分析结构、执行质量规则、比较版本，并提供真实路径与来源信息解释结果。核心不访问网络、不读取时钟、不调用 AI；Node.js 仅作为 CLI 的文件系统与进程适配层。
 
+## 安装
+
+需要 MoonBit 工具链与 Node.js 20+。为复现本文结果，固定使用 moon 0.1.20260920 / moonc 0.10.14：
+
+```powershell
+# Windows PowerShell
+$env:MOONBIT_INSTALL_VERSION = '0.1.20260920'
+irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+```
+
+```bash
+# macOS / Linux
+export MOONBIT_INSTALL_VERSION=0.1.20260920
+curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+```
+
+安装脚本会把 `moon` 加入 PATH；若未自动加入，手动将 `$env:USERPROFILE\.moon\bin`（Unix 为 `$HOME/.moon/bin`）加入 PATH。Node.js 请从 https://nodejs.org 安装 20 或更高版本。
+
+从源码运行 CLI：
+
+```powershell
+git clone https://github.com/code3055/moon-graph-ledger.git
+cd moon-graph-ledger
+moon update
+```
+
+作为 MoonBit 库引入：
+
+```powershell
+moon add code3055/moon-graph-ledger@0.1.2
+```
+
 ## 运行
 
 要求 MoonBit 和 Node.js（建议 20+）。本机已验证工具链为 moon 0.1.20260920 / moonc v0.10.14；图核心依赖为 `moonbitlang/x@0.5.5`（与 moonc 0.10.14 匹配；更高版本使用新版 core 的 `Int32`，无法在此工具链编译）。
@@ -12,11 +44,11 @@ CLI 是 MoonBit 可执行文件包，同一份源码面向三个后端：
 - **wasm**：线性内存 Wasm，通过 `moonrun` / `moonx` 风格的 Wasm 宿主运行，使用 `moonbitlang/x` 的可移植 I/O。
 - **native**：本机可执行文件，同样使用可移植 I/O。
 
-在本目录打开 PowerShell：
+确认工具链与依赖就绪：
 
 ```powershell
-$env:MOON_HOME = 'E:\moonbit\moonbit-cli'
-$env:PATH = "$env:MOON_HOME\bin;$env:PATH"
+moon version --all
+moon update
 moon check                          # js（默认目标）
 moon check --target wasm
 moon check --target native
@@ -134,7 +166,7 @@ JSONL：
 `cmd/moon-graph` 的 `moon.pkg` 声明为 `pkgtype(kind: "executable")`，并产出可移植的 Wasm 工件，因此它是可被 Wasm 宿主直接运行的命令行包。`moonx` 是 MoonBit 的“按需运行已发布可执行包”命令（独立于 `moon`，使用线性内存 `wasm` 后端），需要包已发布到 Mooncakes：
 
 ```powershell
-moonx code3055/moon-graph-ledger/cmd/moon-graph@0.1.0 -- --help
+moonx code3055/moon-graph-ledger/cmd/moon-graph@0.1.2 -- --help
 ```
 
 `moonx` 不在本工具链（moon 0.1.20260920）中；在本地开发或 CI 里用等价的 `moon run --target wasm src/cmd/moon-graph -- ...` 即可运行同一份 Wasm 代码，无需发布。
@@ -156,10 +188,11 @@ moon build --target js
 node --test tests/cli.test.mjs
 moon build --target wasm
 moon run --target wasm src/cmd/moon-graph -- stats examples/docs-graph.json
+# 预期输出包含 "node_count": 4 与 "cyclic": false
 moon build --target native          # 若工具链缺少 runtime C 源码则跳过
 ```
 
-或执行 `./verify.ps1 -MoonHome 'E:\moonbit\moonbit-cli'`。如果本机工具链只带预编译对象、没有 `lib/runtime.c`/`lib/runtime/` 而无法链接 native，使用 `./verify.ps1 -MoonHome 'E:\moonbit\moonbit-cli' -SkipNativeLink`：三后端类型检查、单元测试、JS 端到端和 wasm 冒烟测试仍会全部执行。测试包含三个节点的全部 512 种有向图、独立可达性预言机、2000 节点深链、语义规范化、JSONL、文档导入以及 CLI 与不可变快照的端到端检查。
+或执行 `./verify.ps1`（默认读取 `MOON_HOME` 环境变量，未设置时使用 `$env:USERPROFILE\.moon`）。如果本机工具链只带预编译对象、没有 `lib/runtime.c`/`lib/runtime/` 而无法链接 native，使用 `./verify.ps1 -SkipNativeLink`：三后端类型检查、单元测试、JS 端到端和 wasm 冒烟测试仍会全部执行。测试包含三个节点的全部 512 种有向图、独立可达性预言机、2000 节点深链、语义规范化、JSONL、文档导入以及 CLI 与不可变快照的端到端检查。
 
 ## 范围与后续
 
