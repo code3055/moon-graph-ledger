@@ -312,6 +312,53 @@ test "Markdown input ordering and unrelated files do not change existing edge ID
 }
 
 ///|
+fn single_document(content : String) -> Graph raise Failure {
+  // An import error fails the test instead of silently yielding an empty graph.
+  match markdown_graph([{ path: "docs/index.md", content, }]) {
+    Ok(graph) => graph
+    Err(error) => fail(error)
+  }
+}
+
+///|
+test "fenced code blocks follow CommonMark fence length and closing rules" {
+  // A longer fence may wrap shorter fences: the example link is code content.
+  let wrapped = "````md\n```\n[example](fake.md)\n```\n````\n"
+  assert_eq(single_document(wrapped).edges.length(), 0)
+  // A shorter run never closes a longer opening fence.
+  let short_close = "`````\n````\n[example](fake.md)\n```\n`````\n"
+  assert_eq(single_document(short_close).edges.length(), 0)
+  // Inside a block, a fence-like line carrying an info string is content.
+  let info_string = "```text\n```js\n[example](fake.md)\n```\n"
+  assert_eq(single_document(info_string).edges.length(), 0)
+  // A tilde fence only closes on a line holding nothing but the fence.
+  let trailing_text = "~~~md\n[example](fake.md)\n~~~ not a close\n[example](fake2.md)\n~~~\n"
+  assert_eq(single_document(trailing_text).edges.length(), 0)
+  // Fences indented inside list items still open and close.
+  let indented = "1. Step\n\n   ````md\n   ```\n   [example](fake.md)\n   ```\n   ````\n"
+  assert_eq(single_document(indented).edges.length(), 0)
+  // Windows line endings neither leave a block open nor leak its content.
+  let crlf = "````md\r\n```\r\n[example](fake.md)\r\n```\r\n````\r\n[real](c.md)\r\n"
+  let crlf_edges = single_document(crlf).edges
+  assert_eq(crlf_edges.length(), 1)
+  assert_eq(crlf_edges[0].to, "docs/c.md")
+}
+
+///|
+test "links outside fenced code blocks are still detected" {
+  // Links after a properly closed long fence remain real references.
+  let after_close = "````md\n```\n[example](fake.md)\n```\n````\n[real](c.md)\n"
+  assert_eq(single_document(after_close).edges.length(), 1)
+  // A backtick fence whose info string contains a backtick is not a fence.
+  let not_a_fence = "``` run `tool` now\n[real](c.md)\n"
+  assert_eq(single_document(not_a_fence).edges.length(), 1)
+  // A genuinely missing target outside any fence is still reported.
+  assert_true(
+    find_node(single_document("[example](fake.md)"), "docs/fake.md") is Some(_),
+  )
+}
+
+///|
 test "deep graphs use iterative component and cycle traversal" {
   let nodes : Array[Node] = []
   let edges : Array[Edge] = []

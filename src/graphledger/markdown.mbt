@@ -156,6 +156,45 @@ fn inline_links(line : String) -> Array[(String, String)] {
 }
 
 ///|
+/// Recognize the fenced code block delimiter at the start of a line, following
+/// CommonMark: a run of at least three backticks or tildes, where a backtick
+/// fence may not carry a backtick in its info string. Returns the fence
+/// character, the length of the run and the info string (empty for a line that
+/// can close a block). Indentation is ignored so fences nested in lists work.
+fn fence_marker(line : String) -> (String, Int, String)? {
+  let chars = line.iter().to_array()
+  let mut start = 0
+  while start < chars.length() && (chars[start] == ' ' || chars[start] == '\t') {
+    start = start + 1
+  }
+  let mut stop = chars.length()
+  while stop > start &&
+        (
+          chars[stop - 1] == ' ' ||
+          chars[stop - 1] == '\t' ||
+          chars[stop - 1] == '\r'
+        ) {
+    stop = stop - 1
+  }
+  if stop - start < 3 || (chars[start] != '`' && chars[start] != '~') {
+    return None
+  }
+  let fence_char = chars[start]
+  let mut end = start
+  while end < stop && chars[end] == fence_char {
+    end = end + 1
+  }
+  if end - start < 3 {
+    return None
+  }
+  let info = String::from_array(chars[end:stop])
+  if fence_char == '`' && info.contains("`") {
+    return None
+  }
+  Some((fence_char.to_string(), end - start, info))
+}
+
+///|
 /// Build a document-reference graph from already-loaded Markdown files.
 /// This pure API keeps filesystem traversal out of the MoonBit analysis core.
 pub fn markdown_graph(files : Array[MarkdownFile]) -> Result[Graph, String] {
@@ -192,29 +231,36 @@ pub fn markdown_graph(files : Array[MarkdownFile]) -> Result[Graph, String] {
   let missing : Map[String, Bool] = Map([])
   for file in files {
     let mut link_number = 0
-    let mut fence = ""
+    // An open fence is identified by its character and the length of its run.
+    let mut fence_char = ""
+    let mut fence_length = 0
     let source = file.path.replace(old="\\", new="/")
     let mut line_number = 0
     for line_view in file.content.split("\n") {
       line_number = line_number + 1
       let line = line_view.to_owned()
-      let trimmed = line.trim().to_owned()
-      let marker = if has_prefix(trimmed, "```") {
-        "```"
-      } else if has_prefix(trimmed, "~~~") {
-        "~~~"
-      } else {
-        ""
-      }
-      if fence != "" {
-        if marker == fence {
-          fence = ""
+      if fence_char != "" {
+        // Only the same character, a run at least as long as the opening fence
+        // and nothing but whitespace after it closes the block. Shorter runs
+        // and lines carrying an info string are ordinary code content.
+        match fence_marker(line) {
+          Some((char, length, info)) =>
+            if char == fence_char &&
+              length >= fence_length &&
+              info.trim(chars=" \t") == "" {
+              fence_char = ""
+            }
+          None => ()
         }
         continue
       }
-      if marker != "" {
-        fence = marker
-        continue
+      match fence_marker(line) {
+        Some((char, length, _)) => {
+          fence_char = char
+          fence_length = length
+          continue
+        }
+        None => ()
       }
       for (label, raw_target) in inline_links(line) {
         match normalize_link(source, raw_target) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +32,38 @@ test('rule failures, Markdown export and real error exit codes', () => {
   const md = run(['audit', output, '--rules', 'examples/docs-rules.json', '--format', 'markdown'], 1);
   assert.ok(md.includes('# MoonGraph Ledger audit'));
   assert.ok(md.includes('no_missing_targets'));
+});
+test('links in legal fenced code examples do not block the gate', () => {
+  const docs = join(sandbox, 'fenced-docs');
+  mkdirSync(docs, { recursive: true });
+  writeFileSync(join(docs, 'index.md'), '# Index\n\n[Guide](guide.md)\n');
+  // Both blocks are legal fenced code: a longer fence wrapping a shorter one,
+  // and a fence-like line with an info string inside an open block.
+  writeFileSync(join(docs, 'guide.md'), [
+    '# Guide',
+    '',
+    '````md',
+    '```',
+    '[example](missing-example.md)',
+    '```',
+    '````',
+    '',
+    '```text',
+    '```js',
+    '[example](missing-example.md)',
+    '```',
+    '',
+    '[Broken](gone.md)',
+    '',
+  ].join('\n'));
+  const rules = join(sandbox, 'missing-rules.json');
+  writeFileSync(rules, '{"no_missing_targets": true}');
+  const output = join(sandbox, 'fenced.json');
+  run(['docs', docs, '--out', output]);
+  assert.equal(json(['stats', output]).node_count, 3);
+  // Only the real broken link is reported; the gate still fails on it.
+  const report = json(['audit', output, '--rules', rules], 1);
+  assert.deepEqual(report.findings[0].witness, ['gone.md']);
 });
 test('invalid options and rules fail closed, input cannot be overwritten', () => {
   run(['stats', 'examples/docs-graph.json', '--typo', 'value'], 2);
